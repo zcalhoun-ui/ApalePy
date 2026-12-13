@@ -21,51 +21,55 @@ class Tables:
             else Path.home()/ "Documents" / "ApalePy_exports"
         )
 
-    def median_table(self, *columns: str) -> pd.DataFrame:
-        """Takes one or more column names and returns a median summary DataFrame."""
-        medians_dict = self.stats.median(*columns)
-        summary_df = pd.DataFrame(
-            list(medians_dict.items()),
-            columns=["Variable", "Median"],
-        )
-        return summary_df
-    def apa_summary(self, *columns: str) -> pd.dataframe:
+    def apa_summary(self, *columns: str, decimals: int = 2) -> pd.dataframe:
         '''builds summary table for numerical variables'''
         # rename variable names using styling function here
         mean_dict = self.stats.mean(*columns)
         medians_dict = self.stats.median(*columns)
         sd_dict = self.stats.stdev(*columns)
         minmax_dict = self.stats.minmax(*columns)
-        summary_df = pd.DataFrame([
-        (
-            col,
-            f"{mean_dict[col]} ({sd_dict[col]})",
-            f"{medians_dict[col]} [{minmax_dict[col][0]}, {minmax_dict[col][1]}]",
+        summary_df = pd.DataFrame(
+            [
+                (
+                    col.replace("_", " ").title(),
+                    f"{mean_dict[col]:.{decimals}f} ({sd_dict[col]:.{decimals}f})",
+                    f"{medians_dict[col]:.{decimals}f} [{minmax_dict[col][0]:.{decimals}f}, {minmax_dict[col][1]:.{decimals}f}]",
+                )
+                for col in columns
+            ],
+            columns=["Variable", "M (SD)", "Mdn [Min, Max]"],
         )
-        for col in columns
-    ],
-    columns=["Variable", "M (SD)", "Mdn [Min, Max]"])
         return summary_df
-    
-    def _format_apa_header(self, paragraph, header_text: str) -> None:
-                """Italicizes APA statistical abbreviations (M, SD, Mdn, Min, Max) in column headers."""
-                tokens = ["Mdn", "SD", "M", "Min", "Max"]
-                # Split while preserving tokens so only statistical abbreviations are italicized
-                parts = re.split(r"\b(Mdn|SD|M|Min|Max)\b", header_text)
-                for part in parts:
-                    if not part:
-                        continue
-                    run = paragraph.add_run(part)
-                    if part in tokens:
-                        run.italic = True
-        
+
+    def apa_participants(self, *columns: str) -> pd.DataFrame:
+         '''builds summary table for categorical participant characteristics'''
+         cat_prorp_dict = self.stats.cat_prorp(*columns)
+         rows = []
+
+         for col in columns:
+            counts = cat_prorp_dict[col]["Count"]
+            pcts = cat_prorp_dict[col]["Percentage"]
+
+            # Variable header row
+            rows.append((col.replace("_", " ").title(), "", ""))
+
+            # Sub-rows indented by 3 spaces ("   ")
+            for category, count in counts.items():
+                pct = pcts[category]
+                rows.append((f"   {category}", count, f"{pct:.1f}%"))
+
+         summary_df = pd.DataFrame(rows, columns=["Characteristic", "n", "%"])
+         return summary_df
+         
+
+
     def to_docx(self, df: pd.DataFrame, filename: str = "summary_table.docx", output_dir: str | Path | None = None,
                  table_number: int = 1, title: str = "Descriptive Statistics", note: str | None = None,) -> None:
         """Helper method to write a DataFrame into a formatted Word (.docx) table."""
         doc = Document()
         table = doc.add_table(rows=1, cols=len(df.columns))
-        target_dir = Path(output_dir) if output_dir is not None else self.output_dir
-        file_path = self.make_dir(target_dir, filename)
+        target_dir = Path(self.output_dir)
+        file_path = self._make_dir(target_dir, filename)
 
         style = doc.styles["Normal"]
         style.font.name = "Times New Roman"
@@ -108,6 +112,29 @@ class Tables:
 
         doc.save(file_path)
         return file_path
+    def _make_dir(self, target_dir, filename) -> Path:
+            """Creates the target directory if needed and returns the full .docx file path."""
+            save_dir = Path(self.output_dir)
+            save_dir.mkdir(parents=True, exist_ok=True)
+            file_path = save_dir / filename
+    
+            if file_path.suffix.lower() != ".docx":
+                file_path = file_path.with_suffix(".docx")
+            
+            print(f"Your file {filename} has successfully generated and can be found in your files at {file_path}")
+            return file_path
+    
+    def _format_apa_header(self, paragraph, header_text: str) -> None:
+                    """Italicizes APA statistical abbreviations (M, SD, Mdn, Min, Max) in column headers."""
+                    tokens = ["Mdn", "SD", "M", "Min", "Max", "n"]
+                    # Split while preserving tokens so only statistical abbreviations are italicized
+                    parts = re.split(r"\b(Mdn|SD|M|Min|Max|n)\b", header_text)
+                    for part in parts:
+                        if not part:
+                            continue
+                        run = paragraph.add_run(part)
+                        if part in tokens:
+                            run.italic = True
 
     def _set_apa_borders(self, table) -> None:
         """Sets top border, header bottom border, and table bottom border only."""
@@ -142,25 +169,9 @@ class Tables:
             bottom.set(qn("w:color"), "auto")
             tcBorders.append(bottom)
             tcPr.append(tcBorders)
-    def make_dir(self, output_dir: str | Path, filename: str) -> Path:
-        """Creates the target directory if needed and returns the full .docx file path."""
-        save_dir = Path(output_dir)
-        save_dir.mkdir(parents=True, exist_ok=True)
-        file_path = save_dir / filename
-
-        if file_path.suffix.lower() != ".docx":
-            file_path = file_path.with_suffix(".docx")
-        
-        print(f"Your file {filename} has successfully generated and can be found in your files at {file_path}")
-        return file_path
     
 donner = pd.read_csv("donner.csv")
 donner["age2"] = donner["age"] * 2
-sim = Tables(donner, 1, dropNA= True)
-summary_1 = sim.apa_summary("age", "age2")
-sim.to_docx(
-    summary_1,
-    filename="table1_summary.docx",
-    table_number=1,
-    title="Descriptive Statistics for Study Variables",
-    note="N = 450.")
+sim2 = Tables(donner, 1, dropNA= True, )
+participants = sim2.apa_summary("age", "age2")
+sim2.to_docx(participants, title = "Descriptive Statistics for Donner Party", note = "N = 73")
