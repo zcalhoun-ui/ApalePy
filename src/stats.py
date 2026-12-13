@@ -86,7 +86,7 @@ class DescriptiveStats(BaseStats):
                 variance = df_sub.var()
                 return variance.to_dict()
     def cat_prorp(self, *columns: str): 
-                '''Takes existing dataframe and given columns, checks that they are all numeric and in data set, and calculates the variance from the mean. returns as dictionary with column keys and stat values'''
+                '''Takes existing dataframe and given columns, checks that they are all in data set, and calculates the frequency and percent of the total for each option of each categorical variable. returns as dictionary with column keys and stat values'''
                 df_sub = self.validate_columns_cat(columns)
                 result = {}
                 for col in df_sub.columns:
@@ -101,11 +101,14 @@ class DescriptiveStats(BaseStats):
                 return result
 
 
-           
-           
+donner = pd.read_csv("donner.csv")
+donner["age2"] = donner["age"] * 2
+sim3 = DescriptiveStats(donner, dropNA= True)
+participants = sim3.median("age", "age2")
+print(participants)          
     
                 
-print("Hii i the stats class was called correctly ^^")
+# print("Hii i the stats class was called correctly ^^")
 
 
 
