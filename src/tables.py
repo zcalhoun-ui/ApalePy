@@ -1,16 +1,17 @@
 import pandas as pd
 import re
 from docx import Document
-from docx.shared import Pt
+from docx.shared import Pt, Inches
 from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from pathlib import Path
 from stats import DescriptiveStats
+from shared_styles import title_case, make_dir
 
 class Tables:
     def __init__(self, dataframe, title = "Title", note = "Note: NA", dropNA: bool = False, output_dir: Path | None = None,):
-        self.table_count = []
+        self.table_count = 0
         self.title = title
         self.note = note
         self.dataframe = dataframe
@@ -20,8 +21,14 @@ class Tables:
             if output_dir is not None
             else Path.home()/ "Documents" / "ApalePy_exports"
         )
+    def track_tables(self, table_number: int | None = None):
+        if table_number is not None:
+            self.table_count = table_number
+        else:
+            self.table_count += 1
+        return self.table_count
 
-    def apa_summary(self, *columns: str, decimals: int = 2) -> pd.dataframe:
+    def apa_summary(self, *columns: str, decimals: int = 2) -> pd.DataFrame:
         '''builds summary table for numerical variables'''
         # rename variable names using styling function here
         mean_dict = self.stats.mean(*columns)
@@ -64,12 +71,17 @@ class Tables:
 
 
     def to_docx(self, df: pd.DataFrame, filename: str = "summary_table.docx", output_dir: str | Path | None = None,
-                 table_number: int = 1, title: str = "Descriptive Statistics", note: str | None = None,) -> None:
+                 table_number: int| None = None, title: str = "Descriptive Statistics", note: str | None = None, append: bool = True) -> None:
         """Helper method to write a DataFrame into a formatted Word (.docx) table."""
-        doc = Document()
-        table = doc.add_table(rows=1, cols=len(df.columns))
-        target_dir = Path(self.output_dir)
-        file_path = self._make_dir(target_dir, filename)
+        target_dir = Path(output_dir) if output_dir is not None else self.output_dir
+        file_path = make_dir(filename=filename, target_dir=target_dir, extension=".docx")
+
+        if append and file_path.exists():
+            doc = Document(file_path)      
+        else:
+            doc = Document()
+            self.table_count = 0
+        current_table_num = self.track_tables(table_number)
 
         style = doc.styles["Normal"]
         style.font.name = "Times New Roman"
@@ -77,16 +89,17 @@ class Tables:
 
         num_p = doc.add_paragraph()
         num_p.paragraph_format.space_after = Pt(6)
-        num_run = num_p.add_run(f"Table {table_number}")
+        num_run = num_p.add_run(f"Table {current_table_num}")
         num_run.bold = True
 
+        title = title_case(title)
         title_p = doc.add_paragraph()
         title_p.paragraph_format.space_after = Pt(6)
         title_run = title_p.add_run(title)
         title_run.italic = True
 
         table = doc.add_table(rows=1, cols=len(df.columns))
-        table.autofit = True
+        self._set_column_widths_and_padding(table, len(df.columns))
         self._set_apa_borders(table)
 
         # Write header row
@@ -111,18 +124,8 @@ class Tables:
             note_p.add_run(note)
 
         doc.save(file_path)
+        print(f"Your file {file_path.name} has successfully been generated and can be found at {file_path}")
         return file_path
-    def _make_dir(self, target_dir, filename) -> Path:
-            """Creates the target directory if needed and returns the full .docx file path."""
-            save_dir = Path(self.output_dir)
-            save_dir.mkdir(parents=True, exist_ok=True)
-            file_path = save_dir / filename
-    
-            if file_path.suffix.lower() != ".docx":
-                file_path = file_path.with_suffix(".docx")
-            
-            print(f"Your file {filename} has successfully generated and can be found in your files at {file_path}")
-            return file_path
     
     def _format_apa_header(self, paragraph, header_text: str) -> None:
                     """Italicizes APA statistical abbreviations (M, SD, Mdn, Min, Max) in column headers."""
@@ -169,9 +172,38 @@ class Tables:
             bottom.set(qn("w:color"), "auto")
             tcBorders.append(bottom)
             tcPr.append(tcBorders)
-    
+
+    def _set_column_widths_and_padding(self, table, num_cols: int) -> None:
+        """Sets explicit column widths and horizontal cell padding for clean APA spacing."""
+        table.autofit = False
+
+        # Give the label column more room and space out numeric columns evenly
+        first_col_width = Inches(3.0)
+        stat_col_width = Inches(1.25)
+
+        for row in table.rows:
+            for idx, cell in enumerate(row.cells):
+                cell.width = first_col_width if idx == 0 else stat_col_width
+
+                # Add horizontal padding (in twentieths of a point: 180 dxa = 0.125 inches)
+                tcPr = cell._tc.get_or_add_tcPr()
+                tcMar = OxmlElement("w:tcMar")
+                for side, dxa in [("left", "180"), ("right", "180"), ("top", "60"), ("bottom", "60")]:
+                    margin = OxmlElement(f"w:{side}")
+                    margin.set(qn("w:w"), dxa)
+                    margin.set(qn("w:type"), "dxa")
+                    tcMar.append(margin)
+                tcPr.append(tcMar)
+
+
 donner = pd.read_csv("donner.csv")
-donner["age2"] = donner["age"] * 2
-sim2 = Tables(donner, 1, dropNA= True, )
-participants = sim2.apa_summary("age", "age2")
-sim2.to_docx(participants, title = "Descriptive Statistics for Donner Party", note = "N = 73")
+donner["age2"] = donner["age"] * 2 
+sim2 = Tables(donner, dropNA=True)
+
+# Saves as Table 1
+summary = sim2.apa_summary("age", "age2")
+sim2.to_docx(summary, filename="donner_report3.docx", title="Descriptive Statistics for Donner Party", note="N = 73")
+
+# Appends to the same file as Table 2
+participants = sim2.apa_participants("sex", "status")
+sim2.to_docx(participants, filename="donner_report3.docx", title="Participant Characteristics")
