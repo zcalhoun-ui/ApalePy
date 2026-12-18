@@ -6,30 +6,65 @@ from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from pathlib import Path
-from stats import DescriptiveStats
+from stats import Stats
 from shared_styles import title_case, make_dir
 
 class Tables:
+    """ Builds and exports APA 7th-edition formatted tables to Word (.docx)
+    
+    Wraps a pandas DataFrame with Stats to generate formatted summary 
+    and participant characteristic tables with sequential numbering, APA borders,
+    and italicized statistical markers. Tables can be exported on new or existing, 
+    separate documents or in the same document.
+    
+    Parameters
+    ----------
+    dataframe: pd.DataFrame
+        Input dataset used to compute statistical summaries
+    title: str, optional
+        Default title applied to exported tables. Default: ``"Title"''
+    note: str, optional
+            Default note displayed below exported tables. Default: ``"Note: NA"'' 
+    dropNA : bool, optional
+        If True, drops rows containing NaN values during column validation.
+        If False, raises a ValueError when NaNs are present. Default: False.
+    output_dir : Path or None, optional
+        Directory where exported ``.docx`` files are saved. If None, defaults
+        to ``~/Documents/ApalePy_exports``. 
+
+    Examples
+    --------
+    >>> import pandas as pd
+    >>> from tables import Tables
+    >>> df = pd.read_csv("donner.csv")
+    >>> tbl = Tables(df, dropNA=True)
+
+    Generate and export an APA summary table:
+
+    >>> summary = tbl.apa_summary("age", "age2")
+    >>> tbl.to_docx(summary, filename="donner_report.docx", title="Descriptive Statistics")
+     
+    """
     def __init__(self, dataframe, title = "Title", note = "Note: NA", dropNA: bool = False, output_dir: Path | None = None,):
         self.table_count = 0
         self.title = title
         self.note = note
         self.dataframe = dataframe
-        self.stats = DescriptiveStats(dataframe, dropNA=dropNA)
+        self.stats = Stats(dataframe, dropNA=dropNA)
         self.output_dir = (
             Path(output_dir)
             if output_dir is not None
             else Path.home()/ "Documents" / "ApalePy_exports"
         )
-    def track_tables(self, table_number: int | None = None):
-        if table_number is not None:
-            self.table_count = table_number
-        else:
-            self.table_count += 1
-        return self.table_count
 
     def apa_summary(self, *columns: str, decimals: int = 2) -> pd.DataFrame:
-        '''builds summary table for numerical variables'''
+        '''builds summary table for numerical variables
+        Parameters: columns (user provided names of DataFrame columns, 
+        demicals: int deciding the number of decimals numbers are reported as, default 2
+        returns dataframe with mean, median, stdev, minmax tuple of each column
+        raises: ValueError if no columns are provided, or if NAN values are present while `dropNA=False`
+               KeyError if one or more column names are not found in self.dataframe
+               TypeError if any selected column is non-numeric'''
         # rename variable names using styling function here
         mean_dict = self.stats.mean(*columns)
         medians_dict = self.stats.median(*columns)
@@ -49,7 +84,13 @@ class Tables:
         return summary_df
 
     def apa_participants(self, *columns: str) -> pd.DataFrame:
-         '''builds summary table for categorical participant characteristics'''
+         '''builds summary table for categorical participant characteristics 
+         wrapping Stats cat_prorp()
+         Parameters: columns provided by user (str names of DataFrame columns
+         Returns: DataFrame with the number and proportion of each) for each column provided
+         Raises: ValueError if no columns are provided, or if NAN values are present while `dropNA=False`
+         KeyError if one or more column names are not found in self.dataframe
+         '''
          cat_prorp_dict = self.stats.cat_prorp(*columns)
          rows = []
 
@@ -70,9 +111,12 @@ class Tables:
          
 
 
-    def to_docx(self, df: pd.DataFrame, filename: str = "summary_table.docx", output_dir: str | Path | None = None,
+    def to_docx(self, summary_df: pd.DataFrame, filename: str = "summary_table.docx", output_dir: str | Path | None = None,
                  table_number: int| None = None, title: str = "Descriptive Statistics", note: str | None = None, append: bool = True) -> None:
-        """Helper method to write a DataFrame into a formatted Word (.docx) table."""
+        """Method to write a DataFrame into a formatted Word (.docx) table following APA7th guidlines.
+        Calls various helper methods to meet different formatting standards
+        Parameters:
+        summary_df: existing dataframe already formatted into  """
         target_dir = Path(output_dir) if output_dir is not None else self.output_dir
         file_path = make_dir(filename=filename, target_dir=target_dir, extension=".docx")
 
@@ -81,7 +125,7 @@ class Tables:
         else:
             doc = Document()
             self.table_count = 0
-        current_table_num = self.track_tables(table_number)
+        current_table_num = self._track_tables(table_number)
 
         style = doc.styles["Normal"]
         style.font.name = "Times New Roman"
@@ -98,13 +142,13 @@ class Tables:
         title_run = title_p.add_run(title)
         title_run.italic = True
 
-        table = doc.add_table(rows=1, cols=len(df.columns))
-        self._set_column_widths_and_padding(table, len(df.columns))
+        table = doc.add_table(rows=1, cols=len(summary_df.columns))
+        self._set_column_widths_and_padding(table, len(summary_df.columns))
         self._set_apa_borders(table)
 
         # Write header row
         header_cells = table.rows[0].cells
-        for col_idx, col_name in enumerate(df.columns):
+        for col_idx, col_name in enumerate(summary_df.columns):
             cell = header_cells[col_idx]
             p = cell.paragraphs[0]
             p.alignment = WD_ALIGN_PARAGRAPH.LEFT if col_idx == 0 else WD_ALIGN_PARAGRAPH.CENTER
@@ -126,6 +170,14 @@ class Tables:
         doc.save(file_path)
         print(f"Your file {file_path.name} has successfully been generated and can be found at {file_path}")
         return file_path
+    
+    def _track_tables(self, table_number: int | None = None):
+            """Helper function called by to_docx which tracks the number of tables produced"""
+            if table_number is not None:
+                self.table_count = table_number
+            else:
+                self.table_count += 1
+            return self.table_count
     
     def _format_apa_header(self, paragraph, header_text: str) -> None:
                     """Italicizes APA statistical abbreviations (M, SD, Mdn, Min, Max) in column headers."""
