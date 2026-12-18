@@ -10,7 +10,7 @@ We recommend running this package in an isolated or virtual environment because 
 
 You can install all required packages via `pip install -r requirements.txt` in your terminal. 
 
-Or, if you use conda environments: conda install --channel conda-forge pandas python-docx matplotlib
+Or, if you use conda environments: `conda install --channel conda-forge pandas python-docx matplotlib`
 
 Example usage of this package can be found in the attached Jupyter notebook. 
 
