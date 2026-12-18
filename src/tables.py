@@ -1,5 +1,6 @@
 import pandas as pd
 import re
+import warnings
 from docx import Document
 from docx.shared import Pt, Inches
 from docx.enum.text import WD_ALIGN_PARAGRAPH
@@ -37,12 +38,17 @@ class Tables:
     >>> import pandas as pd
     >>> from tables import Tables
     >>> df = pd.read_csv("donner.csv")
+    >>> donner["age2"] = donner["age"] * 2 
     >>> tbl = Tables(df, dropNA=True)
 
     Generate and export an APA summary table:
 
     >>> summary = tbl.apa_summary("age", "age2")
-    >>> tbl.to_docx(summary, filename="donner_report.docx", title="Descriptive Statistics")
+    >>> tbl.to_docx(summary, filename="donner_report4.docx", title="Descriptive Statistics")
+
+    Appends to the same file as Table 2
+    >>> participants = tbl.apa_participants("sex", "status")
+    >>> tbl.to_docx(participants, filename="donner_report4.docx", title="Participant Characteristics")
      
     """
     def __init__(self, dataframe, title = "Title", note = "Note: NA", dropNA: bool = False, output_dir: Path | None = None,):
@@ -111,13 +117,53 @@ class Tables:
          
 
 
-    def to_docx(self, summary_df: pd.DataFrame, filename: str = "summary_table.docx", output_dir: str | Path | None = None,
-                 table_number: int| None = None, title: str = "Descriptive Statistics", note: str | None = None, append: bool = True) -> None:
+    def to_docx(self, summary_df: pd.DataFrame, filename: str = "tables.docx", output_dir: str | Path | None = None,
+                 table_number: int| None = None, title: str | None = None , note: str | None = None, append: bool = True) -> None:
         """Method to write a DataFrame into a formatted Word (.docx) table following APA7th guidlines.
         Calls various helper methods to meet different formatting standards
         Parameters:
-        summary_df: existing dataframe already formatted into  """
+        summary_df: existing dataframe already formatted into desired statistics
+        filename:  name of final file, default is 'tables.docx'
+        output_dir: users have the option to customize the directory outside of the class directory (eg saving just this table somewhere else). 
+        If no arguments are provided, will default to self.output_dir
+        table_number: can provide specific table numer. If not provided, function will start count from 1
+        title: title of the table, default is None but will send warning if user does not address this parameter and then assign value
+        note: APA style note which will appear below table, default none
+        append: boolean parameter for when using an existing document, default = True --> add new generated table to existing document
+        raises: TypeError if any parameter is the wrong data type, if filename or output_dir have incorrect spacing or slashes 
+        """
+        # validate pandas DataFrame type
+        if not isinstance(summary_df, pd.DataFrame):
+            raise TypeError(
+            f"summary_df must be a pandas DataFrame, got {type(summary_df).__name__}"
+    )
+        # validate that dataframe is not empty
+        if summary_df.empty:
+            raise ValueError("summary_df cannot be empty.")
+        if len(summary_df.columns) == 0:
+            raise ValueError("summary_df must have at least one column.")
+        # Warn when title parameter is not specified
+        if title is None or not title.strip():
+            warnings.warn(
+                "No title has been provided. The table will default to 'Descriptive Statistics'.",
+                UserWarning,
+                stacklevel=2,
+            )
+            # provide stand-in title ( i originally had this as a default parameter, but I felt a warning is more useful)
+            title = "Descriptive Statistics"
+        # validate string data type
+        elif not isinstance(title, str):
+            raise TypeError(f"title must be a str or None, got {type(title).__name__}")
+
+        # Validate optional note (str or None)
+        if note is not None and not isinstance(note, str):
+            raise TypeError(f"note must be a str or None, got {type(note).__name__}")
+        # validate append to be boolean type
+        if not isinstance(append, bool):
+            raise TypeError(f"append must be a bool, got {type(append).__name__}")
+        
         target_dir = Path(output_dir) if output_dir is not None else self.output_dir
+        # validations of file parameters are built into make_dir
         file_path = make_dir(filename=filename, target_dir=target_dir, extension=".docx")
 
         if append and file_path.exists():
@@ -125,6 +171,7 @@ class Tables:
         else:
             doc = Document()
             self.table_count = 0
+        # validation of table number parameter is built into this function
         current_table_num = self._track_tables(table_number)
 
         style = doc.styles["Normal"]
@@ -136,6 +183,7 @@ class Tables:
         num_run = num_p.add_run(f"Table {current_table_num}")
         num_run.bold = True
 
+        # title_case from the shared_styles file
         title = title_case(title)
         title_p = doc.add_paragraph()
         title_p.paragraph_format.space_after = Pt(6)
@@ -155,7 +203,7 @@ class Tables:
             self._format_apa_header(p, str(col_name))
 
         # Write data rows
-        for row in df.itertuples(index=False):
+        for row in summary_df.itertuples(index=False):
             row_cells = table.add_row().cells
             for col_idx, value in enumerate(row):
                 row_cells[col_idx].text = str(value)
@@ -172,15 +220,25 @@ class Tables:
         return file_path
     
     def _track_tables(self, table_number: int | None = None):
-            """Helper function called by to_docx which tracks the number of tables produced"""
-            if table_number is not None:
+            """Helper function called by to_docx which tracks the number of tables produced. 
+            Parameter: table_number (input by to_docx) 
+            Returns: int, current table number to display in document
+            Raises: TypeError if table_number is not an interger"""
+            if table_number is not None:  
+                if not isinstance(table_number, int) or isinstance(table_number, bool):
+                    raise TypeError(
+                        f"table_number must be an integer, got {type(table_number).__name__}"
+                    )
                 self.table_count = table_number
             else:
                 self.table_count += 1
             return self.table_count
     
     def _format_apa_header(self, paragraph, header_text: str) -> None:
-                    """Italicizes APA statistical abbreviations (M, SD, Mdn, Min, Max) in column headers."""
+                    """Italicizes APA statistical abbreviations (M, SD, Mdn, Min, Max, n) in column headers.
+                    Parameters: paragraph (local object created within to_docx), header_text (local object created within to_docx)
+                    Returns: none
+                    Raises: none"""
                     tokens = ["Mdn", "SD", "M", "Min", "Max", "n"]
                     # Split while preserving tokens so only statistical abbreviations are italicized
                     parts = re.split(r"\b(Mdn|SD|M|Min|Max|n)\b", header_text)
@@ -192,7 +250,11 @@ class Tables:
                             run.italic = True
 
     def _set_apa_borders(self, table) -> None:
-        """Sets top border, header bottom border, and table bottom border only."""
+        """Sets top border, header bottom border, and table bottom border only to meet APA7th standards.
+        Parameters: table (local object created within to_docx)
+        Returns: none
+        Raises: none
+        """
         tblPr = table._tbl.tblPr
         borders = OxmlElement("w:tblBorders")
         border_specs = {
@@ -225,8 +287,11 @@ class Tables:
             tcBorders.append(bottom)
             tcPr.append(tcBorders)
 
-    def _set_column_widths_and_padding(self, table, num_cols: int) -> None:
-        """Sets explicit column widths and horizontal cell padding for clean APA spacing."""
+    def _set_column_widths_and_padding(self, table) -> None:
+        """Sets explicit column widths and horizontal cell padding for clean APA spacing.
+        Parameters: table (local object created within to_docx)
+        Returns: none
+        Raises: none"""
         table.autofit = False
 
         # Give the label column more room and space out numeric columns evenly
@@ -247,15 +312,3 @@ class Tables:
                     tcMar.append(margin)
                 tcPr.append(tcMar)
 
-
-donner = pd.read_csv("donner.csv")
-donner["age2"] = donner["age"] * 2 
-sim2 = Tables(donner, dropNA=True)
-
-# Saves as Table 1
-summary = sim2.apa_summary("age", "age2")
-sim2.to_docx(summary, filename="donner_report3.docx", title="Descriptive Statistics for Donner Party", note="N = 73")
-
-# Appends to the same file as Table 2
-participants = sim2.apa_participants("sex", "status")
-sim2.to_docx(participants, filename="donner_report3.docx", title="Participant Characteristics")
