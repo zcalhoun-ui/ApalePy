@@ -1,14 +1,78 @@
 import matplotlib.pyplot as plt
 import pandas as pd
 from pathlib import Path
-from shared_styles import title_case
+from shared_styles import title_case, make_dir
 from matplotlib.collections import PathCollection
 from matplotlib.container import BarContainer
 
 class Figures:
+    """Apply APA-style formatting to matplotlib figures and save them.
+
+    Provides methods that restyle an existing ``Axes`` to follow APA
+    conventions: a bold figure number above an italic, title-cased,
+    left-aligned title; no top or right spines; no grid; consistent
+    font families; and a grayscale palette with distinct line styles so
+    figures remain readable when printed in black and white. Styled
+    figures can then be saved with :meth:`save_figure`.
+
+    Attributes
+    ----------
+    fig_count : int
+        Class-level counter used to auto-number figures when no explicit
+        figure number is given. Shared across all instances and
+        incremented each time :meth:`apa_figure` is called without
+        ``fig_number``.
+
+    Notes
+    -----
+    The axes must have a title, x-axis label, and y-axis label set before
+    styling, otherwise an ``AssertionError`` is raised. Title casing is
+    handled by ``shared_styles.title_case``, and output paths are built
+    by ``shared_styles.make_dir``.
+
+    Examples
+    --------
+    >>> import matplotlib.pyplot as plt
+    >>> fig, ax = plt.subplots()
+    >>> ax.plot([1, 2, 3], [2, 4, 8], label="Group A")
+    >>> ax.set_title("effect of dose on response")
+    >>> ax.set_xlabel("dose (mg)")
+    >>> ax.set_ylabel("response")
+    >>> ax.legend(title="condition")
+    >>> figures = Figures()
+    >>> figures.apa_figure(ax, fig_number=1)
+    >>> figures.save_figure(fig, filename="dose_response")
+    """
+
     fig_count = 0        
 
-    def apa_figure(self, ax, note=None, fig_number=None, fsize=10):
+    def apa_figure(self, ax, fig_number=None, fsize=10):
+        """Apply full APA styling to an Axes object.
+
+        Parameters:
+        -----------
+        ax: matplotlib.axes.Axes
+            The axes to style. Must already have title, x and y labels.
+        fig_number: int or None (optional)
+            Positive integer to use as the figure number. If None, the next value of
+            the attribute `fig_count` is used. Default is None.
+        fsize: int or float (optional)
+            Font size for tick labels, axis labels, and the legend. The title is always set at
+            12. Defaults to 10.
+
+        Returns:
+        --------
+        None
+            The axes object is modified directly.
+
+        Raises:
+        -------
+        AssertionError
+            If ax is not an Axes object, has no title, lacks and x or y label.
+            If fig_number is not a positive integer or None.
+            If fsize is not a positive number.
+        """
+
         assert isinstance(ax, plt.Axes), "ax must be a matplotlib Axes"
         assert ax.get_title(), "ax needs a title before styling"
         assert note is None or isinstance(note, str), "note must be a string or None"
@@ -30,9 +94,23 @@ class Figures:
             ax.legend(title=legend.get_title().get_text())
         self.style_legend(ax, fsize)
 
-        # return note
-
     def style_title(self, ax, fig_number, fsize):
+        """Style the title in APA format with a figure number label.
+
+        Parameters:
+        -----------
+        ax: matplotlib.axes.Axes
+            The axes whose title is restlyed.
+        fig_number: int
+            Number displayed in the Figure number label.
+        fsize: int or float
+            Font size for both the title and Figure number label.
+
+        Returns:
+        --------
+        None
+            The axes is modified directly.
+        """
         title = ax.get_title()
         ax.set_title("")
 
@@ -56,6 +134,20 @@ class Figures:
                     fontsize=fsize)
 
     def style_axes(self, ax, fsize):
+        """Remove top and right spines and grid, and set tick label fonts.
+
+        Parameters:
+        -----------
+        ax: matplotlib.axes.Axes
+            The axes to style.
+        fsize: int or float
+            Font size for both the x and y tick labels.
+
+        Returns:
+        --------
+        None
+            The axes is modified directly.
+        """
         ax.spines[['top', 'right']].set_visible(False)
         ax.grid(False)
         for label in ax.get_xticklabels() + ax.get_yticklabels():
@@ -63,6 +155,25 @@ class Figures:
             label.set_fontsize(fsize)
 
     def style_axes_labels(self, ax, fsize):
+        """Style the x and y axis labels in title-case and sets their font.
+
+        Parameters:
+        -----------
+        ax: matplotlib.axes.Axes
+            The axes whose labels are restlyed.
+        fsize: int or float
+            Font size for both axis labels.
+
+        Returns:
+        --------
+        None
+            The axes is modified directly.
+
+        Raises:
+        -------
+        AssertionError
+            If the x-axis or y-axis label is missing.
+        """
         assert ax.get_xlabel(), "x-axis needs a label"
         assert ax.get_ylabel(), "y-axis needs a label"
 
@@ -70,6 +181,27 @@ class Figures:
         ax.set_ylabel(title_case(ax.get_ylabel()), fontfamily="sans-serif", fontsize=fsize)
     
     def style_legend(self, ax, fsize, frame_on=False):
+        """Style the legend title, text, and frame.
+
+        Parameters:
+        -----------
+        ax: matplotlib.axes.Axes
+            The axes whose title is restlyed.
+        fsize: int or float
+            Font size for both the legend title and entries.
+        frame_on: bool (optional)
+            Whether to draw a border around the legend. Default is False.
+
+        Returns:
+        --------
+        None
+            The axes is modified directly.
+
+        Raises:
+        -------
+        AssertionError
+            If frame_on is not a bool.
+        """
         assert isinstance(frame_on, bool), "frame_on must be True or False"
 
         legend = ax.get_legend()
@@ -86,6 +218,18 @@ class Figures:
         plt.setp(legend.get_texts(), family='sans-serif', size=fsize)
 
     def style_grayscale(self, ax):
+        """Style the title in APA format with a figure number label.
+
+        Parameters:
+        -----------
+        ax: matplotlib.axes.Axes
+            The axes whose lines, points, and bars are recolored.
+
+        Returns:
+        --------
+        None
+            The axes is modified directly.
+        """
         grays = ["0.0", "0.3", "0.5", "0.7"]  # 0 is black, 1 is white
         linestyles = ["-", "--", ":", "-.", (0, (5, 10))]
 
@@ -118,6 +262,39 @@ class Figures:
         for i, group in enumerate(bars):
             for bar in group:
                 bar.set_facecolor(grays[i % len(grays)])
+
+    def save_figure(self, fig, filename="figure", target_dir=None, extension=".png"):
+        """Save a figure to disk and return the output path.
+
+        Parameters: 
+        -----------
+        fig: matplotlib.figure.Figure
+            The figure to save.
+        filename: str (optional)
+            Name of the output file, defaults to "figure".
+        target_dir: str or pathlib.Path or None (optional)
+            Direction to save the figure into. If None, the method makr_dir will 
+            create a directory. Default is None.
+        extension: str (optional)
+            The file extension, defaults to ".png".
+        dpi: int or float (optional)
+            Resolution of the figure in dots per inch. Defaults to 300. 
+        
+        Returns:
+        --------
+        pathlib.Path or str
+            Path of the saved file, as returned by the method ``make_dir``.
+
+        Raises:
+        -------
+        AssertionError
+            If ax is not an Axes object.
+        """
+        assert isinstance(ax, plt.Axes), "ax must be a matplotlib Axes"
+
+        path = self.make_dir(filename, target_dir, extension)
+        fig.savefig(path, bbox_inches="tight")
+        return path
 
 """basic_fig = Figures()
 donner = pd.read_csv(Path(__file__).parent / "donner.csv")
