@@ -191,7 +191,7 @@ class Tables:
         title_run.italic = True
 
         table = doc.add_table(rows=1, cols=len(summary_df.columns))
-        self._set_column_widths_and_padding(table, len(summary_df.columns))
+        self._set_column_widths_and_padding(table)
         self._set_apa_borders(table)
 
         # Write header row
