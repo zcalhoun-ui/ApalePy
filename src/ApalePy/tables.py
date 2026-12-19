@@ -167,7 +167,8 @@ class Tables:
         file_path = make_dir(filename=filename, target_dir=target_dir, extension=".docx")
 
         if append and file_path.exists():
-            doc = Document(file_path)      
+            doc = Document(file_path)
+            doc.add_paragraph()  # adds one empty line before the next table
         else:
             doc = Document()
             self.table_count = 0
@@ -216,7 +217,8 @@ class Tables:
             note_p.add_run(note)
 
         doc.save(file_path)
-        print(f"Your file {file_path.name} has successfully been generated and can be found at {file_path}")
+        display_path = str(file_path).replace(str(Path.home()), "~")
+        print(f"Your file {file_path.name} has successfully been generated and can be found at {display_path}")
         return file_path
     
     def _track_tables(self, table_number: int | None = None):
