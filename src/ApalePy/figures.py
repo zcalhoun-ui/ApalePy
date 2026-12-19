@@ -262,7 +262,7 @@ class Figures:
             for bar in group:
                 bar.set_facecolor(grays[i % len(grays)])
 
-    def save_figure(self, fig, filename="figure", target_dir=None, extension=".png"):
+    def save_figure(self, fig, filename="figure", target_dir=None, extension=".png", dpi=300):
         """Save a figure to disk and return the output path.
 
         Parameters: 
@@ -272,7 +272,7 @@ class Figures:
         filename: str (optional)
             Name of the output file, defaults to "figure".
         target_dir: str or pathlib.Path or None (optional)
-            Direction to save the figure into. If None, the method makr_dir will 
+            Directory to save the figure into. If None, the method makr_dir will 
             create a directory. Default is None.
         extension: str (optional)
             The file extension, defaults to ".png".
@@ -292,7 +292,7 @@ class Figures:
         assert isinstance(fig, plt.Figure), "ax must be a matplotlib Axes"
 
         path = make_dir(filename, target_dir, extension)
-        fig.savefig(path, bbox_inches="tight")
+        fig.savefig(path, dpi=dpi, bbox_inches="tight")
         return path
 
 """basic_fig = Figures()
@@ -311,6 +311,7 @@ plt.show()"""
 
 #-----------------------------------------------------------------
 
+"""
 my_fig = Figures()
 
 donner = pd.read_csv(Path(__file__).parent / "donner.csv")
@@ -326,5 +327,11 @@ ax.set_ylabel("total points earned on the exam")
 ax.legend()
 
 # testing the full function
-my_fig.apa_figure(ax, note=None, fig_number=None, fsize=10)
+my_fig.apa_figure(ax, fig_number=None, fsize=10)
+
+saved_path = my_fig.save_figure(fig, filename="donner_scatter2")
+print("Saved to:", saved_path)
+print("Exists:", saved_path.exists())
+
 plt.show()
+"""
