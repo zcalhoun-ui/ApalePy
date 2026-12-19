@@ -75,7 +75,6 @@ class Figures:
 
         assert isinstance(ax, plt.Axes), "ax must be a matplotlib Axes"
         assert ax.get_title(), "ax needs a title before styling"
-        assert note is None or isinstance(note, str), "note must be a string or None"
         assert fig_number is None or (isinstance(fig_number, int) and fig_number > 0), "fig_number must be a positive integer or None"
         assert isinstance(fsize, (int, float)) and fsize > 0, "fsize must be a positive number"
 
@@ -282,17 +281,17 @@ class Figures:
         
         Returns:
         --------
-        pathlib.Path or str
+        pathlib.Path
             Path of the saved file, as returned by the method ``make_dir``.
 
         Raises:
         -------
         AssertionError
-            If ax is not an Axes object.
+            If fig is not an Figure object.
         """
-        assert isinstance(ax, plt.Axes), "ax must be a matplotlib Axes"
+        assert isinstance(fig, plt.Figure), "ax must be a matplotlib Axes"
 
-        path = self.make_dir(filename, target_dir, extension)
+        path = make_dir(filename, target_dir, extension)
         fig.savefig(path, bbox_inches="tight")
         return path
 
