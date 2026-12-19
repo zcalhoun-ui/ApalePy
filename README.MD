@@ -7,10 +7,11 @@ ApalePy has three main classes for styling tables, figures, and calculating comm
 Currently ApalePy supports standard line plot, scatter plot, and bar plot figure types. It can create descriptive statistics and participant characteristic tables. 
 
 We recommend running this package in an isolated or virtual environment because it is dependent on other packages for functioning. 
+This package can be installed via 
 
-You can install all required packages via `pip install -r requirements.txt` in your terminal. 
+- Jupyter notebooks: `%pip install git+https://github.com/zcalhoun-ui/ApalePy.git`
 
-Or, if you use conda environments: `conda install --channel conda-forge pandas python-docx matplotlib`
+- The terminal: `pip install git+https://github.com/zcalhoun-ui/ApalePy.git`
 
-Example usage of this package can be found in the attached Jupyter notebook. 
+Example usage of this package can be found in the Jupyter notebook `Sample_use.ipynb`. 
 
