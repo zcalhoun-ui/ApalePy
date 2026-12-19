@@ -35,6 +35,7 @@ def title_case(my_string):
             new_string.append(word)
 
     return " ".join(new_string)
+
 def make_dir(
         filename: str = "output",
         target_dir: str | Path | None = None,
