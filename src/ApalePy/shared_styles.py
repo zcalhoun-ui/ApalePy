@@ -41,25 +41,45 @@ def make_dir(
         target_dir: str | Path | None = None,
         extension: str = ".docx",
     ) -> Path:
-        assert isinstance(filename, str), f"filename must be a str, got {type(filename).__name__}"
-        assert filename.strip(), "filename cannot be empty or whitespace"
-        assert "/" not in filename and "\\" not in filename, (
-            "filename should be a file name only, not a path (use target_dir for folders)"
-        )
+        """Creates the target directory if needed and returns the full file path.
+        Parameters: 
+        filename: string name of exportable file, default = "output"
+        target_dir: path or string stype with file directory, default none (default is included in class, this is a helper function)
+        extension: string type of filetype, default = .docx (could allow function to be expanded to create directories for other file types)
+        Returns:
+        Full path with directory and filename
+        Raises:
+        TypeError if filename is not string type
+        ValueError if filename is empty or contains slashes
+        TypeError if directory is not a string, path type, or if there is no directory (that wouldn't happen unless explicitly defined as None, since there is a default
+        directory in the tables class)
+        ValueError if directory is an empty string
+        TypeError if extentsion is not a string type
+        ValueError if extension is just a point
+        """
+        # Validate filename
+        if not isinstance(filename, str):
+            raise TypeError(f"filename must be a str, got {type(filename).__name__}")
+        if not filename.strip():
+            raise ValueError("filename cannot be empty or whitespace")
+        if "/" in filename or "\\" in filename:
+            raise ValueError(
+                "filename should be a file name only, not a path (use target_dir for folders)"
+            )
 
         # Validate target_dir
-        assert target_dir is None or isinstance(target_dir, (str, Path)), (
-            f"target_dir must be a str, Path, or None, got {type(target_dir).__name__}"
-        )
-        if isinstance(target_dir, str):
-            assert target_dir.strip(), "target_dir cannot be an empty string"
+        if target_dir is not None and not isinstance(target_dir, (str, Path)):
+            raise TypeError(
+                f"target_dir must be a str, Path, or None, got {type(target_dir).__name__}"
+            )
+        if isinstance(target_dir, str) and not target_dir.strip():
+            raise ValueError("target_dir cannot be an empty string")
 
         # Validate extension
-        assert isinstance(extension, str), f"extension must be a str, got {type(extension).__name__}"
-        assert extension.strip() and extension.strip() != ".", (
-            "extension cannot be empty, whitespace, or just '.'"
-        )
-        """Creates the target directory if needed and returns the full file path."""
+        if not isinstance(extension, str):
+            raise TypeError(f"extension must be a str, got {type(extension).__name__}")
+        if not extension.strip() or extension.strip() == ".":
+            raise ValueError("extension cannot be empty, whitespace, or just '.'")
         save_dir = Path(target_dir) if target_dir is not None else DEFAULT_EXPORT_DIR
         save_dir.mkdir(parents=True, exist_ok=True)
 
@@ -72,7 +92,4 @@ def make_dir(
 
 
 
-# testing
-print(title_case("why sleep is essential for memory"))
-print(type(title_case("why sleep is essential for memory")))
 
