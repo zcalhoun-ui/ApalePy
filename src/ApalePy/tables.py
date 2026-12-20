@@ -71,22 +71,21 @@ class Tables:
         raises: ValueError if no columns are provided, or if NAN values are present while `dropNA=False`
                KeyError if one or more column names are not found in self.dataframe
                TypeError if any selected column is non-numeric'''
-        # rename variable names using styling function here
         mean_dict = self.stats.mean(*columns)
         medians_dict = self.stats.median(*columns)
         sd_dict = self.stats.stdev(*columns)
         minmax_dict = self.stats.minmax(*columns)
         summary_df = pd.DataFrame(
-            [
-                (
-                    col.replace("_", " ").title(),
-                    f"{mean_dict[col]:.{decimals}f} ({sd_dict[col]:.{decimals}f})",
-                    f"{medians_dict[col]:.{decimals}f} [{minmax_dict[col][0]:.{decimals}f}, {minmax_dict[col][1]:.{decimals}f}]",
-                )
-                for col in columns
-            ],
-            columns=["Variable", "M (SD)", "Mdn [Min, Max]"],
+         [
+        (
+            title_case(col.replace("_", " ")),
+            f"{mean_dict[col]:.{decimals}f} ({sd_dict[col]:.{decimals}f})",
+            f"{medians_dict[col]:.{decimals}f} [{minmax_dict[col][0]:.{decimals}f}, {minmax_dict[col][1]:.{decimals}f}]",
         )
+        for col in columns
+    ],
+    columns=["Variable", "M (SD)", "Mdn [Min, Max]"],
+)
         return summary_df
 
     def apa_participants(self, *columns: str) -> pd.DataFrame:

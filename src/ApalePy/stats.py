@@ -92,7 +92,7 @@ class Stats():
          elif self.dropNA == False:
             if has_nan:
                   raise ValueError(f"You chose not to drop NaN values, but columns contain NaN values: {has_nan}. Set dropNA = True to run this function.")
-         df_sub = self.dataframe[col_list].astype("category")
+         df_sub = df_sub.astype("category")
          return df_sub
      
      def mean(self, *columns: str) -> dict[str, float]:
