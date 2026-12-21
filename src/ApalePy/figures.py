@@ -1,7 +1,7 @@
 import matplotlib.pyplot as plt
 import pandas as pd
 from pathlib import Path
-from shared_styles import title_case, make_dir
+from .shared_styles import title_case, make_dir
 from matplotlib.collections import PathCollection
 from matplotlib.container import BarContainer
 
@@ -46,7 +46,7 @@ class Figures:
 
     fig_count = 0        
 
-    def apa_figure(self, ax, fig_number=None, fsize=10):
+    def apa_figure(self, ax, fig_number=None, fsize=10, frameon=False):
         """Apply full APA styling to an Axes object.
 
         Parameters:
@@ -59,6 +59,8 @@ class Figures:
         fsize: int or float (optional)
             Font size for tick labels, axis labels, and the legend. The title is always set at
             12. Defaults to 10.
+        frameon: bool (optional)
+            Whether to draw a border around the legend. Default is False.
 
         Returns:
         --------
@@ -75,12 +77,11 @@ class Figures:
 
         assert isinstance(ax, plt.Axes), "ax must be a matplotlib Axes"
         assert ax.get_title(), "ax needs a title before styling"
-        assert note is None or isinstance(note, str), "note must be a string or None"
         assert fig_number is None or (isinstance(fig_number, int) and fig_number > 0), "fig_number must be a positive integer or None"
         assert isinstance(fsize, (int, float)) and fsize > 0, "fsize must be a positive number"
 
+        Figures.fig_count += 1
         if fig_number is None:
-            Figures.fig_count += 1
             fig_number = Figures.fig_count
 
         self.style_title(ax, fig_number, 12)
@@ -92,7 +93,7 @@ class Figures:
         legend = ax.get_legend()
         if legend is not None:
             ax.legend(title=legend.get_title().get_text())
-        self.style_legend(ax, fsize)
+        self.style_legend(ax, fsize, frameon)
 
     def style_title(self, ax, fig_number, fsize):
         """Style the title in APA format with a figure number label.
@@ -263,7 +264,7 @@ class Figures:
             for bar in group:
                 bar.set_facecolor(grays[i % len(grays)])
 
-    def save_figure(self, fig, filename="figure", target_dir=None, extension=".png"):
+    def save_figure(self, fig, filename="figure", target_dir=None, extension=".png", dpi=300):
         """Save a figure to disk and return the output path.
 
         Parameters: 
@@ -273,7 +274,7 @@ class Figures:
         filename: str (optional)
             Name of the output file, defaults to "figure".
         target_dir: str or pathlib.Path or None (optional)
-            Direction to save the figure into. If None, the method makr_dir will 
+            Directory to save the figure into. If None, the method makr_dir will 
             create a directory. Default is None.
         extension: str (optional)
             The file extension, defaults to ".png".
@@ -282,18 +283,18 @@ class Figures:
         
         Returns:
         --------
-        pathlib.Path or str
+        pathlib.Path
             Path of the saved file, as returned by the method ``make_dir``.
 
         Raises:
         -------
         AssertionError
-            If ax is not an Axes object.
+            If fig is not an Figure object.
         """
-        assert isinstance(ax, plt.Axes), "ax must be a matplotlib Axes"
+        assert isinstance(fig, plt.Figure), "ax must be a matplotlib Axes"
 
-        path = self.make_dir(filename, target_dir, extension)
-        fig.savefig(path, bbox_inches="tight")
+        path = make_dir(filename, target_dir, extension)
+        fig.savefig(path, dpi=dpi, bbox_inches="tight")
         return path
 
 """basic_fig = Figures()
@@ -312,6 +313,7 @@ plt.show()"""
 
 #-----------------------------------------------------------------
 
+"""
 my_fig = Figures()
 
 donner = pd.read_csv(Path(__file__).parent / "donner.csv")
@@ -327,5 +329,11 @@ ax.set_ylabel("total points earned on the exam")
 ax.legend()
 
 # testing the full function
-my_fig.apa_figure(ax, note=None, fig_number=None, fsize=10)
+my_fig.apa_figure(ax, fig_number=None, fsize=10)
+
+saved_path = my_fig.save_figure(fig, filename="donner_scatter2")
+print("Saved to:", saved_path)
+print("Exists:", saved_path.exists())
+
 plt.show()
+"""
