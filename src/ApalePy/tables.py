@@ -7,8 +7,8 @@ from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from pathlib import Path
-from stats import Stats
-from shared_styles import title_case, make_dir
+from .stats import Stats
+from .shared_styles import title_case, make_dir
 
 class Tables:
     """ Builds and exports APA 7th-edition formatted tables to Word (.docx)
@@ -71,22 +71,21 @@ class Tables:
         raises: ValueError if no columns are provided, or if NAN values are present while `dropNA=False`
                KeyError if one or more column names are not found in self.dataframe
                TypeError if any selected column is non-numeric'''
-        # rename variable names using styling function here
         mean_dict = self.stats.mean(*columns)
         medians_dict = self.stats.median(*columns)
         sd_dict = self.stats.stdev(*columns)
         minmax_dict = self.stats.minmax(*columns)
         summary_df = pd.DataFrame(
-            [
-                (
-                    col.replace("_", " ").title(),
-                    f"{mean_dict[col]:.{decimals}f} ({sd_dict[col]:.{decimals}f})",
-                    f"{medians_dict[col]:.{decimals}f} [{minmax_dict[col][0]:.{decimals}f}, {minmax_dict[col][1]:.{decimals}f}]",
-                )
-                for col in columns
-            ],
-            columns=["Variable", "M (SD)", "Mdn [Min, Max]"],
+         [
+        (
+            title_case(col.replace("_", " ")),
+            f"{mean_dict[col]:.{decimals}f} ({sd_dict[col]:.{decimals}f})",
+            f"{medians_dict[col]:.{decimals}f} [{minmax_dict[col][0]:.{decimals}f}, {minmax_dict[col][1]:.{decimals}f}]",
         )
+        for col in columns
+    ],
+    columns=["Variable", "M (SD)", "Mdn [Min, Max]"],
+)
         return summary_df
 
     def apa_participants(self, *columns: str) -> pd.DataFrame:
@@ -105,9 +104,8 @@ class Tables:
             pcts = cat_prorp_dict[col]["Percentage"]
 
             # Variable header row
-            rows.append((col.replace("_", " ").title(), "", ""))
-
-            # Sub-rows indented by 3 spaces ("   ")
+            rows.append((title_case(col.replace("_", " ")), "", ""))
+            # Sub-rows indented by 3 spaces for APA standards ("   ")
             for category, count in counts.items():
                 pct = pcts[category]
                 rows.append((f"   {category}", count, f"{pct:.1f}%"))
@@ -142,7 +140,11 @@ class Tables:
             raise ValueError("summary_df cannot be empty.")
         if len(summary_df.columns) == 0:
             raise ValueError("summary_df must have at least one column.")
-        # Warn when title parameter is not specified
+        # validate string data type
+        if title is not None and not isinstance(title, str):
+            raise TypeError(f"title must be a str or None, got {type(title).__name__}")
+        
+         # Warn when title parameter is not specified
         if title is None or not title.strip():
             warnings.warn(
                 "No title has been provided. The table will default to 'Descriptive Statistics'.",
@@ -151,10 +153,6 @@ class Tables:
             )
             # provide stand-in title ( i originally had this as a default parameter, but I felt a warning is more useful)
             title = "Descriptive Statistics"
-        # validate string data type
-        elif not isinstance(title, str):
-            raise TypeError(f"title must be a str or None, got {type(title).__name__}")
-
         # Validate optional note (str or None)
         if note is not None and not isinstance(note, str):
             raise TypeError(f"note must be a str or None, got {type(note).__name__}")
