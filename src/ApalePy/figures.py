@@ -78,8 +78,8 @@ class Figures:
         assert fig_number is None or (isinstance(fig_number, int) and fig_number > 0), "fig_number must be a positive integer or None"
         assert isinstance(fsize, (int, float)) and fsize > 0, "fsize must be a positive number"
 
+        Figures.fig_count += 1
         if fig_number is None:
-            Figures.fig_count += 1
             fig_number = Figures.fig_count
 
         self.style_title(ax, fig_number, 12)
