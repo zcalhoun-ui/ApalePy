@@ -1,7 +1,7 @@
 import matplotlib.pyplot as plt
 import pandas as pd
 from pathlib import Path
-from shared_styles import title_case, make_dir
+from .shared_styles import title_case, make_dir
 from matplotlib.collections import PathCollection
 from matplotlib.container import BarContainer
 
