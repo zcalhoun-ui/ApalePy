@@ -46,7 +46,7 @@ class Figures:
 
     fig_count = 0        
 
-    def apa_figure(self, ax, fig_number=None, fsize=10):
+    def apa_figure(self, ax, fig_number=None, fsize=10, frameon=False):
         """Apply full APA styling to an Axes object.
 
         Parameters:
@@ -59,6 +59,8 @@ class Figures:
         fsize: int or float (optional)
             Font size for tick labels, axis labels, and the legend. The title is always set at
             12. Defaults to 10.
+        frameon: bool (optional)
+            Whether to draw a border around the legend. Default is False.
 
         Returns:
         --------
@@ -85,7 +87,7 @@ class Figures:
         self.style_title(ax, fig_number, 12)
         self.style_axes(ax, fsize)
         self.style_axes_labels(ax, fsize)
-        self.style_grayscale(ax)
+        self.style_grayscale(ax,fsize, frameon)
 
         # rebuild legend with grayscale
         legend = ax.get_legend()
