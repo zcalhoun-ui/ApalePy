@@ -87,13 +87,13 @@ class Figures:
         self.style_title(ax, fig_number, 12)
         self.style_axes(ax, fsize)
         self.style_axes_labels(ax, fsize)
-        self.style_grayscale(ax,fsize, frameon)
+        self.style_grayscale(ax)
 
         # rebuild legend with grayscale
         legend = ax.get_legend()
         if legend is not None:
             ax.legend(title=legend.get_title().get_text())
-        self.style_legend(ax, fsize)
+        self.style_legend(ax, fsize, frameon)
 
     def style_title(self, ax, fig_number, fsize):
         """Style the title in APA format with a figure number label.
