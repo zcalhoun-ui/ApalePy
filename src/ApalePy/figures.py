@@ -54,8 +54,8 @@ class Figures:
         ax: matplotlib.axes.Axes
             The axes to style. Must already have title, x and y labels.
         fig_number: int or None (optional)
-            Positive integer to use as the figure number. If None, the next value of
-            the attribute `fig_count` is used. Default is None.
+            Positive integer to use as the figure number. Increments with every call of this method. 
+            If None, the current value of the attribute `fig_count` is used. Default is None.
         fsize: int or float (optional)
             Font size for tick labels, axis labels, and the legend. The title is always set at
             12. Defaults to 10.
@@ -219,7 +219,7 @@ class Figures:
         plt.setp(legend.get_texts(), family='sans-serif', size=fsize)
 
     def style_grayscale(self, ax):
-        """Style the title in APA format with a figure number label.
+        """Style the figure in grayscale and change the point shape and line style as necessary.
 
         Parameters:
         -----------
@@ -291,7 +291,7 @@ class Figures:
         AssertionError
             If fig is not an Figure object.
         """
-        assert isinstance(fig, plt.Figure), "ax must be a matplotlib Axes"
+        assert isinstance(fig, plt.Figure), "fig must be a matplotlib Fig"
 
         path = make_dir(filename, target_dir, extension)
         fig.savefig(path, dpi=dpi, bbox_inches="tight")
