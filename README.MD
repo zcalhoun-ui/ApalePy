@@ -17,5 +17,5 @@ All dependencies will be installed automatically, but you will need to specify `
 
 Example usage of this package can be found in the Jupyter notebook `Sample_use.ipynb`. 
 
-Full documentation of each class or method can be found by running `[functionname]?`
+Full documentation of each class or method can be found by running `[class name]?` or `[class name].[function name]?` respectively.
 
