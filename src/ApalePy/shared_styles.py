@@ -2,6 +2,19 @@ from pathlib import Path
 DEFAULT_EXPORT_DIR = Path.home() / "Documents" / "ApalePy_exports"
 
 def title_case(my_string):
+    """Convert a string to title case, keeping minor words lowercase.
+
+    Parameters:
+    -----------
+    my_string: str
+        The text to convert.
+
+    Returns:
+    --------
+    str
+        The title-cased text. The first word is always capitalized, and
+        minor words such as "a", "of" and "the" are lowercase.
+    """
     new_string = []
 
     lowercase_words = {"a",
