@@ -51,3 +51,15 @@ def test_make_dir_invalid_extension_raises(tmp_path):
         make_dir(filename="report", target_dir=tmp_path, extension=".")
     with pytest.raises(ValueError):
         make_dir(filename="report", target_dir=tmp_path, extension="   ")
+
+def test_title_case_capitalizes_small_first_word():
+    assert title_case("the effect of dose") == "The Effect of Dose"
+
+def test_title_case_keeps_small_words_lowercase():
+    assert title_case("a test of the dose in an exam") == "A Test of the Dose in an Exam"
+
+def test_title_case_normalizes_mixed_case():
+    assert title_case("EFFECT oF DoSE") == "Effect of Dose"
+
+def test_title_case_empty_string():
+    assert title_case("") == ""
