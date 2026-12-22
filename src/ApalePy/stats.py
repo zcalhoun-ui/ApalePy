@@ -15,7 +15,7 @@ class Stats():
             Input dataset used to compute statistical summaries 
       dropNA : bool, optional
             If True, drops rows containing NaN values during column validation.
-            If False, raises a ValueError when NaNs are present. Default: False. 
+            If False, raises a ValueError when NaNs are present. Default: True. 
       Attributes
       --------
       dataframe: pd.DataFrame
@@ -32,7 +32,7 @@ class Stats():
       >>> print(summary)     
       
      """
-     def __init__(self, dataframe: pd.DataFrame, dropNA: bool = False):
+     def __init__(self, dataframe: pd.DataFrame, dropNA: bool = True):
          self.dataframe = dataframe
          self.dropNA = dropNA
      
